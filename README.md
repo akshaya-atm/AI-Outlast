@@ -89,15 +89,6 @@ The API runs at **http://localhost:8081**.
 
 Open `Outlast-Frontend/index.html` in a browser, choose the tribes and contestants, and click **Set foot on the island**.
 
-### Tests
-
-```bash
-cd Outlast-Backend
-./mvnw test
-```
-
-16 tests cover game rules, the simulation flow and the start/next/reset lifecycle.
-
 ## 📁 Project Structure
 
 ```
