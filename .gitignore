@@ -1,6 +1,6 @@
 # ==========================================================================
-   AI Outlast — Git Ignore Specification
-   ==========================================================================
+# AI Outlast — Git Ignore Specification
+# ==========================================================================
 
 # OS Generated Files
 .DS_Store
@@ -29,3 +29,8 @@ src.zip
 
 # Temporary Backup Directories
 .outlast-*-backup-*
+
+# Secrets (keep the template)
+.env
+.env.*
+!.env.example
