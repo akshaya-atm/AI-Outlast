@@ -105,7 +105,6 @@ AI-Outlast/
 │   │   └── utils/           Personas, log capture, JSON helpers
 │   └── src/main/resources/application.yaml   Provider settings, game limits, world setup
 ├── Outlast-Frontend/        Control room UI (index.html, app.js, style.css)
-├── presentation-deck/       Technical presentation (open index.html)
 └── Design.pdf               Control room UI design
 ```
 
