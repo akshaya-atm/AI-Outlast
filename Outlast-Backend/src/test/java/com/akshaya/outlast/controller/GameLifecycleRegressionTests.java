@@ -6,6 +6,7 @@ import com.akshaya.outlast.model.GameConfigOptions;
 import com.akshaya.outlast.utils.*;
 import org.junit.jupiter.api.Test;
 import java.util.*;
+import java.io.PrintStream;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,5 +68,22 @@ class GameLifecycleRegressionTests {
         }
         config.setCustomPlayers(players);assertThrows(IllegalArgumentException.class,config::validate);
         players.get(1).setName("Chloe");assertDoesNotThrow(config::validate);
+    }
+
+    @Test void completedGameStopsCapturingConsoleOutput() throws Exception {
+        GameContext ctx=new GameContext();GameLogService logs=new GameLogService();
+        PrintStream original=System.out;
+        CountDownLatch finished=new CountDownLatch(1);
+        GameController controller=new GameController(ctx,runner(()->{ctx.setStatus("COMPLETED");finished.countDown();}),logs);
+        try {
+            assertTrue(controller.startGame(new GameConfigOptions()).getStatusCode().is2xxSuccessful());
+            assertTrue(finished.await(1,TimeUnit.SECONDS));
+            long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(1);
+            while(System.out!=original && System.nanoTime()<deadline) Thread.sleep(5);
+            assertSame(original,System.out);
+            int captured=logs.getLogs(0).size();
+            System.out.println("After game completion");
+            assertEquals(captured,logs.getLogs(0).size());
+        } finally {controller.resetGame();logs.stopCapturing();}
     }
 }

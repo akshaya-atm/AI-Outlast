@@ -81,6 +81,20 @@ class GameRulesRegressionTests {
         assertTrue(votes.stream().allMatch(v->v.target()!=b && v.target()!=v.voter()));
     }
 
+    @Test void staleBackupCannotReceiveSecondMergeVote() {
+        Player voter=player("1",50,50), immune=player("2",50,50), active=player("3",50,50), eliminated=player("4",50,50);
+        eliminated.setEliminated(true);
+        voter.setTrueTarget(active.getId());
+        voter.setBackupTarget(eliminated.getId());
+        List<Player> players=List.of(voter,immune,active);
+        GameContext ctx=new GameContext();ctx.setActivePlayers(List.of(voter,immune,active));
+        TribalCouncilPhase council=new TribalCouncilPhase(null,config(),ctx,null);
+        assertFalse(TribalCouncilPhase.isValidVoteTarget(eliminated.getId(),voter,null,Map.of(eliminated.getId(),eliminated)));
+        List<Vote> votes=council.castMergeVotes(players,voter,"DOUBLE_VOTE",active);
+        assertEquals(2,votes.stream().filter(v->v.voter()==voter).count());
+        assertTrue(votes.stream().filter(v->v.voter()==voter).allMatch(v->v.target()==active));
+    }
+
     @Test void sameWinnerAndLoserUsesAllActiveTeamsForFallback() {
         Team a=team("A",player("1",50,50)),b=team("B",player("2",50,90)),c=team("C",player("3",50,10)),empty=new Team("Empty");
         HostAgent host=host((model,messages)->"{\"winningTeamName\":\"A\",\"losingTeamName\":\"A\",\"reasoning\":\"Oops\"}");

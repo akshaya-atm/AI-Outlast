@@ -134,7 +134,7 @@ public class TribalCouncilPhase {
                     boolean hedge = java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 25;
                     if (hedge) {
                         String backupId = voter.getBackupTarget();
-                        if (backupId != null && !backupId.equals(voter.getId()) && playerMap.containsKey(backupId)) {
+                        if (isValidVoteTarget(backupId, voter, null, playerMap)) {
                             System.out.println("[HEDGE] " + voter.getName() + " splits from presumed majority target due to uncertainty.");
                             targetId = backupId;
                         }
@@ -292,7 +292,7 @@ public class TribalCouncilPhase {
             }
 
             // Fallback if target is invalid, null, self, or immune
-            if (targetId == null || targetId.equals(voter.getId()) || (immunityWinner != null && targetId.equals(immunityWinner.getId())) || !playerMap.containsKey(targetId) || playerMap.get(targetId).isEliminated()) {
+            if (!isValidVoteTarget(targetId, voter, immunityWinner, playerMap)) {
                 if (targetId != null && targetId.equals(voter.getId())) {
                     System.out.println("[WARN] " + voter.getName() + " attempted self-vote — rerouting vote to lowest trust active target.");
                 } else if (targetId != null && immunityWinner != null && targetId.equals(immunityWinner.getId())) {
@@ -346,7 +346,7 @@ public class TribalCouncilPhase {
                 if (agreementRatio < 0.50) {
                     boolean hedge = java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < 25;
                     if (hedge) {
-                        if (backupId != null && !backupId.equals(voter.getId()) && (immunityWinner == null || !backupId.equals(immunityWinner.getId())) && playerMap.containsKey(backupId)) {
+                        if (isValidVoteTarget(backupId, voter, immunityWinner, playerMap)) {
                             System.out.println("[HEDGE] " + voter.getName() + " splits from presumed majority target due to uncertainty.");
                             targetId = backupId;
                         }
@@ -396,7 +396,7 @@ public class TribalCouncilPhase {
                 
                 // Second vote fallback to backup target
                 Player secondTarget = target;
-                if (backupId != null && !backupId.equals(voter.getId()) && (immunityWinner == null || !backupId.equals(immunityWinner.getId())) && playerMap.containsKey(backupId)) {
+                if (isValidVoteTarget(backupId, voter, immunityWinner, playerMap)) {
                     secondTarget = playerMap.get(backupId);
                 }
                 votes.add(new Vote(voter, secondTarget, reason + " (Second vote)"));
@@ -621,6 +621,13 @@ public class TribalCouncilPhase {
             return validIds.isEmpty() ? "" : validIds.get(0);
         }
         return targetId;
+    }
+
+    static boolean isValidVoteTarget(String targetId, Player voter, Player immunityWinner, Map<String, Player> playerMap) {
+        Player target = playerMap.get(targetId);
+        return target != null && !target.isEliminated()
+                && !target.getId().equals(voter.getId())
+                && (immunityWinner == null || !target.getId().equals(immunityWinner.getId()));
     }
 
     private void ensureCaptainActive(Team team) {

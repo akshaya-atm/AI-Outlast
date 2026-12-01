@@ -60,6 +60,8 @@ public class GameController {
                 gameContext.setStatus(Thread.currentThread().isInterrupted() ? "CANCELLED" : "FAILED");
                 System.err.println("[API ERROR] Error in simulation thread: " + e.getMessage());
                 e.printStackTrace();
+            } finally {
+                gameLogService.stopCapturing();
             }
         }, "outlast-simulation");
         simulationThread.start();
