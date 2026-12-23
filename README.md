@@ -24,25 +24,33 @@ A **Spring Boot 4 (Java 17)** backend runs the game turn by turn, and a lightwei
 
 ## 🏗️ Architecture
 
+The control room starts the simulation through the REST API, then polls for game state and new log entries. A background thread runs the game so the dashboard can keep updating while agents wait for model responses.
+
+```mermaid
+flowchart TD
+    UI["Web control room"] -->|REST API| API["GameController"]
+    API -->|Reads state| State["GameContext"]
+    API -->|Starts worker| Runner["GameSimulationRunner"]
+    API -->|Reads new entries| Logs["GameLogService"]
+    Runner -->|Updates| State
+    Runner -.->|Captured console output| Logs
+    Runner --> Phases["Game phases"]
+    Phases --> Draft["Team draft"]
+    Phases --> Camp["Camp life and social memory"]
+    Phases --> Host["Challenges and host decisions"]
+    Phases --> Vote["Tribal Council and jury"]
+    Draft --> Client["Shared LLM client"]
+    Camp --> Client
+    Host --> Client
+    Vote --> Client
+    Client --> Retry["Request pacing and exponential backoff"]
+    Retry --> Provider["Configured provider"]
+    Provider --> Groq["Groq"]
+    Provider --> Gemini["Gemini"]
+    Provider --> Ollama["Ollama"]
 ```
-                                +---------------------------+
-                                |     GameController        |  <--- REST API
-                                +-------------+-------------+
-                                              |
-                                              v
-                                +---------------------------+
-                                |   GameSimulationRunner    |  <--- Background worker thread
-                                +-------------+-------------+
-                                              |
-       +--------------------+-----------------+--------------------+--------------------+
-       |                    |                 |                    |                    |
-       v                    v                 v                    v                    v
-+--------------+   +-----------------+  +------------+   +-------------------+  +--------------+
-| GameInit     |   | SetUpTeams      |  | HostAgent  |   | CampLifePhase     |  | TribalCouncil|
-| (Player init)|   | (LLM draft pick)|  | (Host LLM) |   | (Whispers, memory,|  | (Strategy,   |
-+--------------+   +-----------------+  +------------+   |  reflections)     |  |  voting)     |
-                                                         +-------------------+  +--------------+
-```
+
+At startup, `llm.provider` selects one provider for the shared client. Retries use that same provider.
 
 ## 🛠️ Tech Stack
 
